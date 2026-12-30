@@ -128,6 +128,7 @@
         }
         .sync-status.online { background: #dcfce7; color: #166534; }
         .sync-status.syncing { background: #fef3c7; color: #92400e; }
+        .sync-status.error { background: #fee2e2; color: #991b1b; }
 
         .mode-badge {
             font-size: 0.78rem;
@@ -613,19 +614,19 @@
     </div>
 </div>
 
-<!-- Optional Firebase Cloud Sync (Replace YOUR_API_KEY with your own Firebase project config for live multi-device sync) -->
+<!-- Firebase Cloud Sync (Live multi-device sync for TS Holidays) -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
     const firebaseConfig = {
-        apiKey: "YOUR_API_KEY",
-        authDomain: "YOUR_PROJECT.firebaseapp.com",
-        databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "YOUR_PROJECT",
-        storageBucket: "YOUR_PROJECT.firebasestorage.app",
-        messagingSenderId: "YOUR_SENDER_ID",
-        appId: "YOUR_APP_ID"
+        apiKey: "AIzaSyCCPBwedM8mnrDYk2GMQi6szkrcPkBOgLA",
+        authDomain: "ts-holidays.firebaseapp.com",
+        databaseURL: "https://ts-holidays-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "ts-holidays",
+        storageBucket: "ts-holidays.firebasestorage.app",
+        messagingSenderId: "816631015373",
+        appId: "1:816631015373:web:686d9093beaa1e3e110684"
     };
 
     let db = null;
@@ -643,6 +644,10 @@
             if (data && window.applyCloudHolidayData) {
                 window.applyCloudHolidayData(data);
             }
+            updateStatus("Cloud Connected", "online");
+        }, (err) => {
+            console.error("Firebase read error:", err);
+            updateStatus("Sync Error (Check Rules)", "error");
         });
     }
 
@@ -656,6 +661,9 @@
                 updatedAt: Date.now()
             }).then(() => {
                 updateStatus("Cloud Connected", "online");
+            }).catch((err) => {
+                console.error("Firebase save error:", err);
+                updateStatus("Sync Failed (Check Rules)", "error");
             });
         }
     };
@@ -666,6 +674,9 @@
             updateStatus("Syncing...", "syncing");
             set(ref(db, 'tsHolidayData/admin'), adminObj).then(() => {
                 updateStatus("Cloud Connected", "online");
+            }).catch((err) => {
+                console.error("Firebase save error:", err);
+                updateStatus("Sync Failed (Check Rules)", "error");
             });
         }
     };
