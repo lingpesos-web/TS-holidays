@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TS Holidays &amp; Days Off Manager</title>
+    <style>
+        @page { size: landscape; margin: 0.5cm; }
+
+        :root {
+            --color-eva: #991b1b;
+            --color-glenda: #166534;
+            --color-jean: #6b21a8;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 1.5rem;
+            color: #0f172a;
+        }
+
+        .brand-subtitle {
+            font-size: 0.82rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .auth-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .month-heading {
+            margin: 0;
+            font-size: 1.2rem;
+            color: #0f172a;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        button, select, input[type="date"], input[type="number"] {
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            font-family: inherit;
+        }
+
+        button, select { cursor: pointer; }
+        button:hover { background: #f1f5f9; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button.btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+        button.btn-primary:hover { background: #1d4ed8; }
+        button.btn-admin { background: #0f172a; color: #fff; border-color: #0f172a; }
+        button.btn-admin:hover { background: #1e293b; }
+        button.btn-helper { background: #0d9488; color: #fff; border-color: #0d9488; }
+        button.btn-helper:hover { background: #0f766e; }
+
+        .helper-eva { color: #991b1b; }
+        .helper-glenda { color: #166534; }
+        .helper-jean { color: #6b21a8; }
+
+        .banner-box {
+            display: inline-block;
+            padding: 4px 10px;
+            text-align: center;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            box-sizing: border-box;
+        }
+        .banner-eva { background-color: #fde8e8; color: #991b1b; border: 1px solid #fbd5d5; }
+        .banner-glenda { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .banner-jean { background-color: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+
+        .sync-status {
+            font-size: 0.8rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .sync-status.online { background: #dcfce7; color: #166534; }
+        .sync-status.syncing { background: #fef3c7; color: #92400e; }
+
+        .mode-badge {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+        }
+        .mode-badge.mode-admin { background: #0f172a; color: #fff; border-color: #0f172a; }
+        .mode-badge.mode-helper { background: #ccfbf1; color: #115e59; border-color: #99f6e4; }
+
+        .admin-only { display: none !important; }
+        body.is-admin .admin-only { display: inline-block !important; }
+        body.is-admin div.admin-only { display: block !important; }
+        .admin-only-flex { display: none !important; }
+        body.is-admin .admin-only-flex { display: inline-flex !important; }
+
+        .helper-edit-only { display: none !important; }
+        body.is-admin .helper-edit-only,
+        body.is-helper .helper-edit-only { display: block !important; }
+
+        /* Calendar Grid */
+        .calendar-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        .calendar-inner { min-width: 700px; }
+
+        .calendar-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.92rem;
+            background: #e2e8f0;
+            padding: 10px 0;
+            border-bottom: 1px solid #cbd5e1;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+        }
+
+        .holiday-cell {
+            min-height: 108px;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 6px;
+            background: #fff;
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+        .holiday-cell:hover { background: #f8fafc; }
+        .holiday-cell:nth-child(7n) { border-right: none; }
+        .holiday-cell.empty { background: #f8fafc; cursor: default; }
+        .holiday-cell.is-statutory {
+            background: #fff1f2;
+            border-top: 2px solid #fb7185;
+        }
+        .holiday-cell.is-statutory:hover { background: #ffe4e6; }
+        .day-num { font-weight: bold; font-size: 0.85rem; color: #64748b; margin-bottom: 2px; }
+        .holiday-cell.is-today .day-num {
+            color: #2563eb;
+            text-decoration: underline;
+        }
+
+        .stat-holiday-tag {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #be123c;
+            background: #ffe4e6;
+            border: 1px solid #fda4af;
+            border-radius: 3px;
+            padding: 2px 4px;
+            line-height: 1.2;
+            margin-bottom: 2px;
+        }
+
+        .hol-chips {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            margin-top: 2px;
+        }
+        .hol-chip {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 2px 5px;
+            border-radius: 4px;
+            line-height: 1.25;
+            word-break: break-word;
+            text-align: left;
+        }
+        .hol-chip.chip-saved { border-style: dashed !important; border-width: 1.5px !important; }
+        .hol-chip.chip-moved-out { opacity: 0.85; font-style: italic; }
+        .hol-chip.chip-moved-in { border-left-width: 3px !important; }
+        .hol-chip.chip-contract { border-style: dotted !important; border-width: 1.5px !important; }
+
+        .holiday-legend {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 0.78rem;
+            color: #475569;
+            margin-top: 10px;
+            align-items: center;
+        }
+        .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+        .legend-swatch {
+            display: inline-block;
+            width: 14px;
+            height: 10px;
+            border-radius: 2px;
+            border: 1px solid #94a3b8;
+        }
+
+        .section-box {
+            border: 1px solid #e2e8f0;
+            padding: 16px;
+            border-radius: 6px;
+            background: #fafafa;
+            margin-top: 18px;
+        }
+        .section-box h3 { margin: 0 0 8px 0; font-size: 1.08rem; color: #334155; }
+
+        .leave-form {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            background: #fff;
+        }
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 8px;
+            text-align: center;
+        }
+        th { background: #f1f5f9; }
+
+        .balance-big { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+        .balance-big.neg { color: #dc2626; }
+        .balance-big.pos { color: #15803d; }
+        .balance-sub { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+
+        .admin-cell-controls {
+            margin-top: 6px;
+            padding-top: 5px;
+            border-top: 1px dashed #cbd5e1;
+            font-size: 0.75rem;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+        .entitlement-input {
+            width: 54px;
+            padding: 2px 4px;
+            font-size: 0.78rem;
+            text-align: center;
+        }
+
+        .btn-step {
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            min-width: 26px;
+            line-height: 1.2;
+            border-radius: 4px;
+        }
+        .btn-step-minus { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+        .btn-step-minus:hover { background: #fee2e2; }
+        .btn-step-plus { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
+        .btn-step-plus:hover { background: #dcfce7; }
+
+        .status-pill {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .pill-unmarked { color: #94a3b8; }
+        .pill-taken { background: #dcfce7; color: #166534; }
+        .pill-saved { background: #fef3c7; color: #92400e; border: 1px dashed #f59e0b; }
+        .pill-moved { background: #e0f2fe; color: #075985; }
+
+        .annual-row { cursor: pointer; }
+        .annual-row:hover td { background: #f8fafc; }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
+            background: #ffffff;
+            border-radius: 10px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .modal-header h2 { margin: 0; font-size: 1.15rem; color: #0f172a; }
+        .modal-close {
+            background: transparent;
+            border: none;
+            font-size: 1.35rem;
+            line-height: 1;
+            color: #64748b;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .modal-close:hover { color: #0f172a; background: transparent; }
+
+        .modal-helper-row {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            background: #fafafa;
+        }
+        .modal-helper-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .modal-options {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 8px;
+        }
+        .modal-options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.82rem;
+            padding: 4px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: #fff;
+            cursor: pointer;
+        }
+        .modal-options label.selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        .move-date-wrap {
+            margin-top: 8px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: #334155;
+        }
+        .move-date-wrap.visible { display: flex; }
+
+        .modal-info-banner {
+            font-size: 0.82rem;
+            padding: 8px 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+        .modal-info-banner.stat-banner {
+            background: #fff1f2;
+            color: #9f1239;
+            border-color: #fda4af;
+        }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        @media print {
+            body { background: #fff; padding: 0; }
+            .container { box-shadow: none; padding: 0; width: 100%; max-width: 100%; }
+            .no-print { display: none !important; }
+            .calendar-wrapper { border: none; overflow: visible; }
+            .calendar-inner { min-width: 100%; }
+            .holiday-cell { min-height: 62px !important; padding: 3px !important; }
+            .calendar-header { padding: 6px 0 !important; font-size: 0.85rem !important; }
+            .section-box { padding: 10px !important; margin-top: 12px !important; }
+            table { font-size: 0.8rem !important; }
+            th, td { padding: 4px 6px !important; }
+            .brand-title { font-size: 1.2rem !important; }
+            * { page-break-inside: avoid !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <div>
+            <h1 class="brand-title">TS Holidays &amp; Days Off</h1>
+            <div class="brand-subtitle">
+                Eva &middot; Glenda &middot; Jean &mdash; HK Statutory Holidays &amp; 2-Year Contract Leave Tracker
+            </div>
+        </div>
+        <div class="auth-bar no-print">
+            <span id="syncStatus" class="sync-status">Local Mode</span>
+            <span id="accessModeBadge" class="mode-badge">View Only</span>
+            <button id="helperToggleBtn" class="btn-helper" onclick="toggleHelperMode()">Helper Unlock</button>
+            <button id="adminToggleBtn" class="btn-admin" onclick="toggleAdminMode()">Unlock Admin</button>
+            <button onclick="window.print()" class="btn-primary">Print</button>
+        </div>
+    </div>
+
+    <div class="nav-bar">
+        <h2 id="holidayMonthYearDisplay" class="month-heading">Loading...</h2>
+        <div class="controls no-print">
+            <button id="holPrevBtn" onclick="changeHolidayMonth(-1)">&lt; Prev</button>
+            <select id="holMonthSelect" onchange="jumpHolidayDate()"></select>
+            <select id="holYearSelect" onchange="jumpHolidayDate()"></select>
+            <button id="holNextBtn" onclick="changeHolidayMonth(1)">Next &gt;</button>
+            <button onclick="jumpHolidayToday()">Today</button>
+        </div>
+    </div>
+
+    <div class="calendar-wrapper">
+        <div class="calendar-inner">
+            <div class="calendar-header">
+                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div id="holidayCalendarGrid" class="calendar-grid"></div>
+        </div>
+    </div>
+
+    <div class="holiday-legend no-print">
+        <span class="legend-item"><span class="legend-swatch" style="background:#fff1f2; border-color:#fb7185;"></span> HK Statutory Holiday</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#dcfce7; border-color:#86efac;"></span> Taken on day</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#fef3c7; border:1.5px dashed #d97706;"></span> Saved / Banked (+1)</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#e0f2fe; border-left:3px solid #0284c7;"></span> Moved to / from date</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#f1f5f9; border:1.5px dotted #64748b;"></span> Contract Leave (&minus;1)</span>
+        <span style="margin-left:auto; color:#64748b;">Click any date to view or mark.</span>
+    </div>
+
+    <!-- Quick Multi-Day Leave Helper (Unlocked for Helpers & Admins) -->
+    <div class="section-box no-print helper-edit-only">
+        <h3>Quick Multi-Day Leave Entry</h3>
+        <p style="font-size:0.78rem; color:#64748b; margin:0 0 8px 0;">
+            Mark multiple consecutive days (e.g., home leave) at once. HK Statutory Holiday dates inside the range are skipped automatically so you can mark them individually.
+        </p>
+        <div class="leave-form">
+            <select id="holRangeHelper">
+                <option value="Eva">Eva</option>
+                <option value="Glenda">Glenda</option>
+                <option value="Jean">Jean</option>
+            </select>
+            <select id="holRangeType">
+                <option value="contract">Contract Leave (&minus;1/day)</option>
+                <option value="banked">Use Saved Statutory Holiday (&minus;1/day)</option>
+                <option value="clear">Clear Day-Off Marks</option>
+            </select>
+            <label>From: <input type="date" id="holRangeFrom" min="2025-01-01"></label>
+            <label>To: <input type="date" id="holRangeTo" min="2025-01-01"></label>
+            <button onclick="applyHolidayRange()" class="btn-primary">Apply Range</button>
+        </div>
+    </div>
+
+    <!-- Holiday Accumulation & Contract Leave Balance Table (2 Separate Columns) -->
+    <div class="section-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0;">Holiday Accumulation &amp; 2-Year Contract Leave Table</h3>
+            <div class="admin-only-flex no-print" style="gap:8px; align-items:center; font-size:0.8rem;">
+                <label>Dec Statutory Option:
+                    <select id="winterChoiceSelect" onchange="setWinterChoice(this.value)" style="font-size:0.78rem; padding:3px 6px;">
+                        <option value="christmas">Christmas Day (Dec 25)</option>
+                        <option value="solstice">Winter Solstice (Dec 21/22)</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+        <p style="font-size:0.8rem; color:#64748b; margin:0 0 10px 0;">
+            <strong>Banked Statutory Holidays</strong> tracks statutory holidays saved for later (+1) minus banked days used (&minus;1) plus brought-forward adjustments.
+            <strong>2-Year Contract Leave</strong> tracks remaining days from each helper's contract entitlement (up to 28 days).
+            <span class="admin-only" style="color:#0f172a;">Only Admins can adjust &minus;/&plus; or edit contract entitlements.</span>
+        </p>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:18%;">Helper</th>
+                        <th style="width:41%;">Banked Statutory Holidays</th>
+                        <th style="width:41%;">2-Year Contract Leave</th>
+                    </tr>
+                </thead>
+                <tbody id="holidayBalanceBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Annual HK Statutory Holidays Overview Table -->
+    <div class="section-box">
+        <h3 id="annualStatTitle">HK Statutory Holidays Overview</h3>
+        <p style="font-size:0.78rem; color:#64748b; margin:0 0 8px 0;">
+            Click any statutory holiday row to jump to that month and mark each helper's status. All helpers start unmarked until ticked.
+        </p>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="text-align:left;">Date</th>
+                        <th style="text-align:left;">HK Statutory Holiday</th>
+                        <th class="helper-eva">Eva</th>
+                        <th class="helper-glenda">Glenda</th>
+                        <th class="helper-jean">Jean</th>
+                    </tr>
+                </thead>
+                <tbody id="annualStatBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Holiday Day Editor Modal -->
+<div id="holidayModal" class="modal-backdrop no-print" onclick="if(event.target === this) closeHolidayModal()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div>
+                <h2 id="modalDateTitle">Date</h2>
+                <div id="modalDateSubtitle" style="font-size:0.8rem; color:#64748b; margin-top:2px;"></div>
+            </div>
+            <button class="modal-close" onclick="closeHolidayModal()" aria-label="Close">&times;</button>
+        </div>
+        <div id="modalBannerArea"></div>
+        <div id="modalMovedInArea"></div>
+        <div id="modalHelpersArea"></div>
+        <div class="modal-footer">
+            <button onclick="closeHolidayModal()">Close</button>
+            <button id="modalSaveBtn" class="btn-primary" onclick="saveHolidayModal()">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<!-- Optional Firebase Cloud Sync (Replace YOUR_API_KEY with your own Firebase project config for live multi-device sync) -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT.firebaseapp.com",
+        databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "YOUR_PROJECT",
+        storageBucket: "YOUR_PROJECT.firebasestorage.app",
+        messagingSenderId: "YOUR_SENDER_ID",
+        appId: "YOUR_APP_ID"
+    };
+
+    let db = null;
+    let isCloudActive = false;
+
+    if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY") {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        isCloudActive = true;
+        updateStatus("Cloud Connected", "online");
+
+        const holidayRef = ref(db, 'tsHolidayData');
+        onValue(holidayRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data && window.applyCloudHolidayData) {
+                window.applyCloudHolidayData(data);
+            }
+        });
+    }
+
+    window.saveHolidayMarksCloud = function(marksObj) {
+        localStorage.setItem('ts_holidays_marks', JSON.stringify(marksObj));
+        if (isCloudActive && db) {
+            updateStatus("Syncing...", "syncing");
+            set(ref(db, 'tsHolidayData/marks'), {
+                statutoryMarks: marksObj.statutoryMarks || {},
+                dayOffMarks: marksObj.dayOffMarks || {},
+                updatedAt: Date.now()
+            }).then(() => {
+                updateStatus("Cloud Connected", "online");
+            });
+        }
+    };
+
+    window.saveHolidayAdminCloud = function(adminObj) {
+        localStorage.setItem('ts_holidays_admin', JSON.stringify(adminObj));
+        if (isCloudActive && db) {
+            updateStatus("Syncing...", "syncing");
+            set(ref(db, 'tsHolidayData/admin'), adminObj).then(() => {
+                updateStatus("Cloud Connected", "online");
+            });
+        }
+    };
+
+    function updateStatus(text, className) {
+        const el = document.getElementById('syncStatus');
+        if (el) {
+            el.innerText = text;
+            el.className = 'sync-status ' + className;
+        }
+    }
+</script>
+
+<script>
+    const HELPERS = {
+        'Eva': { name: 'Eva', class: 'banner-eva' },
+        'Glenda': { name: 'Glenda', class: 'banner-glenda' },
+        'Jean': { name: 'Jean', class: 'banner-jean' }
+    };
+    const HELPER_NAMES = ['Eva', 'Glenda', 'Jean'];
+    const ADMIN_PIN = "1234";
+    const HELPER_PIN = "4321";
+
+    let isAdmin = false;
+    let isHelper = false;
+    let today = new Date();
+    let holYear = Math.max(2025, today.getFullYear());
+    let holMonth = today.getMonth();
+    let modalDateStr = null;
+
+    var holidayMarks = {
+        statutoryMarks: {}, // { "YYYY-MM-DD": { "Eva": { status: "taken"|"saved"|"moved", toDate?: "YYYY-MM-DD" } } }
+        dayOffMarks: {}     // { "YYYY-MM-DD": { "Eva": "banked"|"contract" } }
+    };
+
+    var holidayAdmin = {
+        bankedAdj: { Eva: 0, Glenda: 0, Jean: 0 },
+        contractEntitlement: { Eva: 14, Glenda: 14, Jean: 14 },
+        contractAdj: { Eva: 0, Glenda: 0, Jean: 0 },
+        winterChoice: 'christmas' // 'christmas' | 'solstice'
+    };
+
+    // Verified official HK Labour Department Statutory Holidays (2025-2030)
+    const VERIFIED_HK_STATUTORY = {
+        2025: [
+            { date: '2025-01-01', name: "New Year's Day" },
+            { date: '2025-01-29', name: "Lunar New Year's Day" },
+            { date: '2025-01-30', name: "2nd day of Lunar New Year" },
+            { date: '2025-01-31', name: "3rd day of Lunar New Year" },
+            { date: '2025-04-04', name: "Ching Ming Festival" },
+            { date: '2025-05-01', name: "Labour Day" },
+            { date: '2025-05-05', name: "Birthday of the Buddha" },
+            { date: '2025-05-31', name: "Tuen Ng Festival" },
+            { date: '2025-07-01', name: "HKSAR Establishment Day" },
+            { date: '2025-10-01', name: "National Day" },
+            { date: '2025-10-07', name: "Day following Mid-Autumn Festival" },
+            { date: '2025-10-29', name: "Chung Yeung Festival" },
+            { date: '2025-12-25', altDate: '2025-12-21', name: "Christmas Day", altName: "Chinese Winter Solstice Festival", isWinterOption: true },
+            { date: '2025-12-26', name: "First weekday after Christmas Day" }
+        ],
+        2026: [
+            { date: '2026-01-01', name: "New Year's Day" },
+            { date: '2026-02-17', name: "Lunar New Year's Day" },
+            { date: '2026-02-18', name: "2nd day of Lunar New Year" },
+            { date: '2026-02-19', name: "3rd day of Lunar New Year" },
+            { date: '2026-04-05', name: "Ching Ming Festival" },
+            { date: '2026-04-06', name: "Easter Monday" },
+            { date: '2026-05-01', name: "Labour Day" },
+            { date: '2026-05-24', name: "Birthday of the Buddha" },
+            { date: '2026-06-19', name: "Tuen Ng Festival" },
+            { date: '2026-07-01', name: "HKSAR Establishment Day" },
+            { date: '2026-09-26', name: "Day following Mid-Autumn Festival" },
+            { date: '2026-10-01', name: "National Day" },
+            { date: '2026-10-18', name: "Chung Yeung Festival" },
+            { date: '2026-12-25', altDate: '2026-12-22', name: "Christmas Day", altName: "Chinese Winter Solstice Festival", isWinterOption: true },
+            { date: '2026-12-26', name: "First weekday after Christmas Day" }
+        ],
+        2027: [
+            { date: '2027-01-01', name: "New Year's Day" },
+            { date: '2027-02-06', name: "Lunar New Year's Day" },
+            { date: '2027-02-08', name: "3rd day of Lunar New Year" },
+            { date: '2027-02-09', name: "4th day of Lunar New Year (sub. 2nd day)" },
+            { date: '2027-03-29', name: "Easter Monday" },
+            { date: '2027-04-05', name: "Ching Ming Festival" },
+            { date: '2027-05-01', name: "Labour Day" },
+            { date: '2027-05-13', name: "Birthday of the Buddha" },
+            { date: '2027-06-09', name: "Tuen Ng Festival" },
+            { date: '2027-07-01', name: "HKSAR Establishment Day" },
+            { date: '2027-09-16', name: "Day following Mid-Autumn Festival" },
+            { date: '2027-10-01', name: "National Day" },
+            { date: '2027-10-08', name: "Chung Yeung Festival" },
+            { date: '2027-12-25', altDate: '2027-12-22', name: "Christmas Day", altName: "Chinese Winter Solstice Festival", isWinterOption: true },
+            { date: '2027-12-27', name: "First weekday after Christmas Day" }
+        ],
+        2028: [
+            { date: '2028-01-01', name: "New Year's Day" },
+            { date: '2028-01-26', name: "Lunar New Year's Day" },
+            { date: '2028-01-27', name: "2nd day of Lunar New Year" },
+            { date: '2028-01-28', name: "3rd day of Lunar New Year" },
+            { date: '2028-04-04', name: "Ching Ming Festival" },
+            { date: '2028-04-14', name: "Good Friday" },
+            { date: '2028-04-17', name: "Easter Monday" },
+            { date: '2028-05-01', name: "Labour Day" },
+            { date: '2028-05-02', name: "Birthday of the Buddha" },
+            { date: '2028-05-28', name: "Tuen Ng Festival" },
+            { date: '2028-07-01', name: "HKSAR Establishment Day" },
+            { date: '2028-10-01', name: "National Day" },
+            { date: '2028-10-04', name: "Day following Mid-Autumn Festival" },
+            { date: '2028-10-26', name: "Chung Yeung Festival" },
+            { date: '2028-12-25', altDate: '2028-12-21', name: "Christmas Day", altName: "Chinese Winter Solstice Festival", isWinterOption: true },
+            { date: '2028-12-26', name: "First weekday after Christmas Day" }
+        ],
+        2029: [
+            { date: '2029-01-01', name: "New Year's Day" },
+            { date: '2029-02-13', name: "Lunar New Year's Day" },
+            { date: '2029-02-14', name: "2nd day of Lunar New Year" },
+            { date: '2029-02-15', name: "3rd day of Lunar New Year" },
+            { date: '2029-03-30', name: "Good Friday" },
+            { date: '2029-04-02', name: "Easter Monday" },
+            { date: '2029-04-04', name: "Ching Ming Festival" },
+            { date: '2029-05-01', name: "Labour Day" },
+            { date: '2029-05-20', name: "Birthday of the Buddha" },
+            { date: '2029-06-16', name: "Tuen Ng Festival" },
+            { date: '2029-07-01', name: "HKSAR Establishment Day" },
+            { date: '2029-09-23', name: "Day following Mid-Autumn Festival" },
+            { date: '2029-10-01', name: "National Day" },
+            { date: '2029-10-16', name: "Chung Yeung Festival" },
+            { date: '2029-12-25', altDate: '2029-12-21', name: "Christmas Day", altName: "Chinese Winter Solstice Festival", isWinterOption: true },
+            { date: '2029-12-26', name: "First weekday after Christmas Day" }
+        ],
+        2030: [
+            { date: '2030-01-01', name: "New Year's Day" },
+            { date: '2030-02-04', name: "2nd day of Lunar New Year" },
+            { date: '2030-02-05', name: "3rd day of Lunar New Year" },
+            { date: '2030-02-06', name: "4th day of Lunar New Year (sub. 1st day)" },
+            { date: '2030-04-05', name: "Ching Ming Festival" },
+            { date: '2030-04-19', name: "Good Friday" },
+            { date: '2030-04-20', name: "Day following Good Friday" },
+            { date: '2030-04-22', name: "Easter Monday" },
+            { date: '2030-05-01', name: "Labour Day" },
+            { date: '2030-05-09', name: "Birthday of the Buddha" },
+            { date: '2030-06-05', name: "Tuen Ng Festival" },
+            { date: '2030-07-01', name: "HKSAR Establishment Day" },
+            { date: '2030-09-13', name: "Day following Mid-Autumn Festival" },
+            { date: '2030-10-01', name: "National Day" },
+            { date: '2030-10-05', name: "Chung Yeung Festival" },
+            { date: '2030-12-25', altDate: '2030-12-22', name: "Christmas Day", altName: "Chinese Winter Solstice Festival", isWinterOption: true },
+            { date: '2030-12-26', name: "First weekday after Christmas Day" }
+        ]
+    };
+
+    const _hkHolidayCache = {};
+
+    window.onload = function() {
+        loadLocalStorage();
+        initHolidayPickers();
+        updateAuthUI();
+        renderHolidaysTab();
+    };
+
+    function updateAuthUI() {
+        document.body.classList.toggle("is-admin", isAdmin);
+        document.body.classList.toggle("is-helper", !isAdmin && isHelper);
+
+        const adminBtn = document.getElementById("adminToggleBtn");
+        const helperBtn = document.getElementById("helperToggleBtn");
+        const badge = document.getElementById("accessModeBadge");
+
+        if (isAdmin) {
+            adminBtn.innerText = "Lock Admin";
+            helperBtn.style.display = "none";
+            badge.innerText = "Admin Mode";
+            badge.className = "mode-badge mode-admin";
+        } else if (isHelper) {
+            adminBtn.innerText = "Unlock Admin";
+            helperBtn.style.display = "inline-block";
+            helperBtn.innerText = "Lock Helper";
+            badge.innerText = "Helper Mode";
+            badge.className = "mode-badge mode-helper";
+        } else {
+            adminBtn.innerText = "Unlock Admin";
+            helperBtn.style.display = "inline-block";
+            helperBtn.innerText = "Helper Unlock";
+            badge.innerText = "View Only";
+            badge.className = "mode-badge";
+        }
+    }
+
+    function toggleAdminMode() {
+        if (isAdmin) {
+            isAdmin = false;
+        } else {
+            let pin = prompt("Enter Admin PIN:");
+            if (pin === ADMIN_PIN) {
+                isAdmin = true;
+                isHelper = false;
+            } else if (pin === HELPER_PIN) {
+                alert("That is the Helper PIN. Please click 'Helper Unlock' instead.");
+            } else if (pin !== null) {
+                alert("Incorrect Admin PIN!");
+            }
+        }
+        updateAuthUI();
+        renderHolidaysTab();
+    }
+
+    function toggleHelperMode() {
+        if (isAdmin) return;
+        if (isHelper) {
+            isHelper = false;
+        } else {
+            let pin = prompt("Enter Helper PIN:");
+            if (pin === HELPER_PIN) {
+                isHelper = true;
+            } else if (pin === ADMIN_PIN) {
+                alert("That is the Admin PIN. Please click 'Unlock Admin' instead.");
+            } else if (pin !== null) {
+                alert("Incorrect Helper PIN!");
+            }
+        }
+        updateAuthUI();
+        renderHolidaysTab();
+    }
+
+    function normalizeHolidayAdmin(raw) {
+        const d = raw || {};
+        return {
+            bankedAdj: Object.assign({ Eva: 0, Glenda: 0, Jean: 0 }, d.bankedAdj || {}),
+            contractEntitlement: Object.assign({ Eva: 14, Glenda: 14, Jean: 14 }, d.contractEntitlement || {}),
+            contractAdj: Object.assign({ Eva: 0, Glenda: 0, Jean: 0 }, d.contractAdj || {}),
+            winterChoice: d.winterChoice === 'solstice' ? 'solstice' : 'christmas'
+        };
+    }
+
+    function loadLocalStorage() {
+        const storedMarks = localStorage.getItem('ts_holidays_marks');
+        if (storedMarks) {
+            const parsed = JSON.parse(storedMarks);
+            holidayMarks = {
+                statutoryMarks: parsed.statutoryMarks || {},
+                dayOffMarks: parsed.dayOffMarks || {}
+            };
+        }
+
+        const storedAdmin = localStorage.getItem('ts_holidays_admin');
+        if (storedAdmin) {
+            holidayAdmin = normalizeHolidayAdmin(JSON.parse(storedAdmin));
+        }
+    }
+
+    window.applyCloudHolidayData = function(data) {
+        const marks = (data && data.marks) ? data.marks : {};
+        holidayMarks = {
+            statutoryMarks: marks.statutoryMarks || {},
+            dayOffMarks: marks.dayOffMarks || {}
+        };
+        holidayAdmin = normalizeHolidayAdmin(data ? data.admin : null);
+
+        localStorage.setItem('ts_holidays_marks', JSON.stringify(holidayMarks));
+        localStorage.setItem('ts_holidays_admin', JSON.stringify(holidayAdmin));
+        renderHolidaysTab();
+    };
+
+    function saveHolidayMarks() {
+        if (window.saveHolidayMarksCloud) {
+            window.saveHolidayMarksCloud(holidayMarks);
+        } else {
+            localStorage.setItem('ts_holidays_marks', JSON.stringify(holidayMarks));
+        }
+    }
+
+    function saveHolidayAdmin() {
+        if (window.saveHolidayAdminCloud) {
+            window.saveHolidayAdminCloud(holidayAdmin);
+        } else {
+            localStorage.setItem('ts_holidays_admin', JSON.stringify(holidayAdmin));
+        }
+    }
+
+    function formatDate(d) {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function getBannerClass(name) {
+        return HELPERS[name] ? HELPERS[name].class : '';
+    }
+
+    function computeEasterSunday(year) {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(year, month - 1, day);
+    }
+
+    function addDays(dateObj, days) {
+        const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        d.setDate(d.getDate() + days);
+        return d;
+    }
+
+    function getDynamicHKStatutoryHolidays(year) {
+        const list = [];
+        list.push({ date: `${year}-01-01`, name: "New Year's Day" });
+
+        try {
+            const fmt = new Intl.DateTimeFormat('en-US-u-ca-chinese', {
+                timeZone: 'Asia/Hong_Kong',
+                month: 'numeric',
+                day: 'numeric'
+            });
+            let lny1 = null, buddha = null, tuenNg = null, midAut = null, chungY = null;
+            for (let m = 0; m < 12; m++) {
+                const dim = new Date(year, m + 1, 0).getDate();
+                for (let d = 1; d <= dim; d++) {
+                    const dt = new Date(Date.UTC(year, m, d, 4, 0, 0));
+                    const parts = fmt.formatToParts(dt);
+                    const lm = parts.find(p => p.type === 'month')?.value || '';
+                    const ld = parseInt(parts.find(p => p.type === 'day')?.value || '0', 10);
+                    if (/^\d+$/.test(lm)) {
+                        if (lm === '1' && ld === 1 && !lny1) lny1 = new Date(year, m, d);
+                        if (lm === '4' && ld === 8 && !buddha) buddha = new Date(year, m, d);
+                        if (lm === '5' && ld === 5 && !tuenNg) tuenNg = new Date(year, m, d);
+                        if (lm === '8' && ld === 15 && !midAut) midAut = new Date(year, m, d);
+                        if (lm === '9' && ld === 9 && !chungY) chungY = new Date(year, m, d);
+                    }
+                }
+            }
+            if (lny1) {
+                const d1 = lny1, d2 = addDays(lny1, 1), d3 = addDays(lny1, 2), d4 = addDays(lny1, 3);
+                const days = [
+                    { dt: d1, label: "Lunar New Year's Day", ord: "1st day" },
+                    { dt: d2, label: "2nd day of Lunar New Year", ord: "2nd day" },
+                    { dt: d3, label: "3rd day of Lunar New Year", ord: "3rd day" }
+                ];
+                let subOrd = null;
+                days.forEach(item => {
+                    if (item.dt.getDay() === 0) {
+                        subOrd = item.ord;
+                    } else {
+                        list.push({ date: formatDate(item.dt), name: item.label });
+                    }
+                });
+                if (subOrd) {
+                    list.push({ date: formatDate(d4), name: `4th day of Lunar New Year (sub. ${subOrd})` });
+                }
+            }
+            if (buddha) list.push({ date: formatDate(buddha), name: "Birthday of the Buddha" });
+            if (tuenNg) list.push({ date: formatDate(tuenNg), name: "Tuen Ng Festival" });
+            if (midAut) list.push({ date: formatDate(addDays(midAut, 1)), name: "Day following Mid-Autumn Festival" });
+            if (chungY) list.push({ date: formatDate(chungY), name: "Chung Yeung Festival" });
+        } catch (e) {
+            // Fallback silently if browser lacks Chinese calendar ICU support
+        }
+
+        const cmDay = Math.floor((year - 2000) * 0.2422 + 4.81) - Math.floor((year - 2000) / 4);
+        list.push({ date: `${year}-04-${String(cmDay).padStart(2, '0')}`, name: "Ching Ming Festival" });
+
+        const easter = computeEasterSunday(year);
+        if (year >= 2028) list.push({ date: formatDate(addDays(easter, -2)), name: "Good Friday" });
+        if (year >= 2030) list.push({ date: formatDate(addDays(easter, -1)), name: "Day following Good Friday" });
+        if (year >= 2026) list.push({ date: formatDate(addDays(easter, 1)), name: "Easter Monday" });
+
+        list.push({ date: `${year}-05-01`, name: "Labour Day" });
+        list.push({ date: `${year}-07-01`, name: "HKSAR Establishment Day" });
+        list.push({ date: `${year}-10-01`, name: "National Day" });
+
+        const wsDay = Math.floor((year - 2000) * 0.2422 + 21.94) - Math.floor((year - 2000) / 4);
+        list.push({
+            date: `${year}-12-25`,
+            altDate: `${year}-12-${String(wsDay).padStart(2, '0')}`,
+            name: "Christmas Day",
+            altName: "Chinese Winter Solstice Festival",
+            isWinterOption: true
+        });
+
+        const dec26 = new Date(year, 11, 26);
+        const boxing = dec26.getDay() === 0 ? `${year}-12-27` : `${year}-12-26`;
+        list.push({ date: boxing, name: "First weekday after Christmas Day" });
+
+        return list;
+    }
+
+    function getHKStatutoryListForYear(year) {
+        const choice = holidayAdmin.winterChoice || 'christmas';
+        const cacheKey = `${year}_${choice}`;
+        if (_hkHolidayCache[cacheKey]) return _hkHolidayCache[cacheKey];
+
+        const raw = VERIFIED_HK_STATUTORY[year] || getDynamicHKStatutoryHolidays(year);
+        const resolved = raw.map(item => {
+            if (item.isWinterOption && choice === 'solstice') {
+                return { date: item.altDate, name: item.altName };
+            }
+            return { date: item.date, name: item.name };
+        }).sort((a, b) => a.date.localeCompare(b.date));
+
+        _hkHolidayCache[cacheKey] = resolved;
+        return resolved;
+    }
+
+    function getHKStatutoryMapForYear(year) {
+        const map = {};
+        getHKStatutoryListForYear(year).forEach(h => { map[h.date] = h.name; });
+        return map;
+    }
+
+    function getStatutoryNameForDate(dStr) {
+        const year = parseInt(dStr.slice(0, 4), 10);
+        if (isNaN(year) || year < 2025) return null;
+        return getHKStatutoryMapForYear(year)[dStr] || null;
+    }
+
+    function initHolidayPickers() {
+        const monthNames = ["January", "February", "March", "April", "May", "June",
+                            "July", "August", "September", "October", "November", "December"];
+        const mSel = document.getElementById('holMonthSelect');
+        const ySel = document.getElementById('holYearSelect');
+        if (!mSel || !ySel) return;
+
+        mSel.innerHTML = monthNames.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
+        let yHtml = '';
+        for (let y = 2025; y <= 2035; y++) {
+            yHtml += `<option value="${y}">${y}</option>`;
+        }
+        ySel.innerHTML = yHtml;
+    }
+
+    function changeHolidayMonth(delta) {
+        if (holYear === 2025 && holMonth === 0 && delta < 0) return;
+        holMonth += delta;
+        if (holMonth < 0) {
+            holMonth = 11;
+            holYear--;
+        } else if (holMonth > 11) {
+            holMonth = 0;
+            holYear++;
+        }
+        if (holYear < 2025) { holYear = 2025; holMonth = 0; }
+        renderHolidaysTab();
+    }
+
+    function jumpHolidayDate() {
+        holMonth = parseInt(document.getElementById('holMonthSelect').value, 10);
+        holYear = parseInt(document.getElementById('holYearSelect').value, 10);
+        renderHolidaysTab();
+    }
+
+    function jumpHolidayToday() {
+        const now = new Date();
+        holYear = Math.max(2025, now.getFullYear());
+        holMonth = now.getMonth();
+        renderHolidaysTab();
+    }
+
+    function formatShortDate(dStr) {
+        if (!dStr) return '';
+        const parts = dStr.split('-');
+        if (parts.length !== 3) return dStr;
+        const mShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return `${mShort[parseInt(parts[1], 10) - 1]} ${parseInt(parts[2], 10)}`;
+    }
+
+    function getMovedInIndex() {
+        const idx = {};
+        const statMarks = holidayMarks.statutoryMarks || {};
+        for (const fromDate in statMarks) {
+            const perHelper = statMarks[fromDate];
+            if (!perHelper) continue;
+            for (const helper of HELPER_NAMES) {
+                const entry = perHelper[helper];
+                if (entry && entry.status === 'moved' && entry.toDate) {
+                    if (!idx[entry.toDate]) idx[entry.toDate] = [];
+                    idx[entry.toDate].push({
+                        helper,
+                        fromDate,
+                        holidayName: getStatutoryNameForDate(fromDate) || formatShortDate(fromDate)
+                    });
+                }
+            }
+        }
+        return idx;
+    }
+
+    function computeHolidayBalances() {
+        const stats = {};
+        HELPER_NAMES.forEach(h => {
+            stats[h] = {
+                saved: 0,
+                bankedUsed: 0,
+                bankedAdj: Number(holidayAdmin.bankedAdj[h] || 0),
+                bankedRemaining: 0,
+                contractEntitlement: Number(holidayAdmin.contractEntitlement[h] ?? 14),
+                contractUsed: 0,
+                contractAdj: Number(holidayAdmin.contractAdj[h] || 0),
+                contractRemaining: 0
+            };
+        });
+
+        const statMarks = holidayMarks.statutoryMarks || {};
+        for (const dStr in statMarks) {
+            const row = statMarks[dStr];
+            if (!row) continue;
+            for (const h of HELPER_NAMES) {
+                if (row[h] && row[h].status === 'saved') {
+                    stats[h].saved++;
+                }
+            }
+        }
+
+        const dayOffs = holidayMarks.dayOffMarks || {};
+        for (const dStr in dayOffs) {
+            const row = dayOffs[dStr];
+            if (!row) continue;
+            for (const h of HELPER_NAMES) {
+                if (row[h] === 'banked') stats[h].bankedUsed++;
+                if (row[h] === 'contract') stats[h].contractUsed++;
+            }
+        }
+
+        HELPER_NAMES.forEach(h => {
+            const s = stats[h];
+            s.bankedRemaining = s.bankedAdj + s.saved - s.bankedUsed;
+            s.contractRemaining = s.contractEntitlement + s.contractAdj - s.contractUsed;
+        });
+
+        return stats;
+    }
+
+    function renderHolidaysTab() {
+        const monthNames = ["January", "February", "March", "April", "May", "June",
+                            "July", "August", "September", "October", "November", "December"];
+        document.getElementById("holidayMonthYearDisplay").innerText = `${monthNames[holMonth]} ${holYear}`;
+        document.getElementById("holPrevBtn").disabled = (holYear === 2025 && holMonth === 0);
+
+        const mSel = document.getElementById('holMonthSelect');
+        const ySel = document.getElementById('holYearSelect');
+        if (mSel) mSel.value = String(holMonth);
+        if (ySel) {
+            if (![...ySel.options].some(o => Number(o.value) === holYear)) {
+                const opt = document.createElement('option');
+                opt.value = String(holYear);
+                opt.text = String(holYear);
+                ySel.appendChild(opt);
+            }
+            ySel.value = String(holYear);
+        }
+
+        const winterSel = document.getElementById('winterChoiceSelect');
+        if (winterSel) winterSel.value = holidayAdmin.winterChoice || 'christmas';
+
+        const statMap = getHKStatutoryMapForYear(holYear);
+        const movedInIndex = getMovedInIndex();
+        const todayStr = formatDate(new Date());
+
+        const firstDay = new Date(holYear, holMonth, 1).getDay();
+        const totalDays = new Date(holYear, holMonth + 1, 0).getDate();
+        const grid = document.getElementById("holidayCalendarGrid");
+        grid.innerHTML = "";
+
+        for (let i = 0; i < firstDay; i++) {
+            const emptyCell = document.createElement("div");
+            emptyCell.className = "holiday-cell empty";
+            grid.appendChild(emptyCell);
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+            const dObj = new Date(holYear, holMonth, day);
+            const dStr = formatDate(dObj);
+            const statName = statMap[dStr] || null;
+            const statEntry = (holidayMarks.statutoryMarks && holidayMarks.statutoryMarks[dStr]) || {};
+            const dayOffEntry = (holidayMarks.dayOffMarks && holidayMarks.dayOffMarks[dStr]) || {};
+            const movedHere = movedInIndex[dStr] || [];
+
+            const cell = document.createElement("div");
+            cell.className = "holiday-cell" + (statName ? " is-statutory" : "") + (dStr === todayStr ? " is-today" : "");
+            cell.onclick = () => openHolidayModal(dStr);
+
+            let chipsHtml = '';
+
+            if (statName) {
+                HELPER_NAMES.forEach(h => {
+                    const mark = statEntry[h];
+                    if (!mark || !mark.status) return;
+                    const cls = getBannerClass(h);
+                    if (mark.status === 'taken') {
+                        chipsHtml += `<div class="hol-chip ${cls}">${h}: Taken</div>`;
+                    } else if (mark.status === 'saved') {
+                        chipsHtml += `<div class="hol-chip ${cls} chip-saved">${h}: Saved (+1)</div>`;
+                    } else if (mark.status === 'moved') {
+                        chipsHtml += `<div class="hol-chip ${cls} chip-moved-out">${h}: &rarr; ${formatShortDate(mark.toDate)}</div>`;
+                    }
+                });
+            }
+
+            movedHere.forEach(item => {
+                const cls = getBannerClass(item.helper);
+                chipsHtml += `<div class="hol-chip ${cls} chip-moved-in" title="Replacement for ${item.holidayName} (${item.fromDate})">${item.helper}: Moved (${formatShortDate(item.fromDate)})</div>`;
+            });
+
+            HELPER_NAMES.forEach(h => {
+                const mark = dayOffEntry[h];
+                if (!mark) return;
+                const cls = getBannerClass(h);
+                if (mark === 'banked') {
+                    chipsHtml += `<div class="hol-chip ${cls}">${h}: Banked Off (&minus;1)</div>`;
+                } else if (mark === 'contract') {
+                    chipsHtml += `<div class="hol-chip ${cls} chip-contract">${h}: Contract Leave (&minus;1)</div>`;
+                }
+            });
+
+            cell.innerHTML = `
+                <div class="day-num">${day}</div>
+                ${statName ? `<div class="stat-holiday-tag">${statName}</div>` : ''}
+                <div class="hol-chips">${chipsHtml}</div>
+            `;
+            grid.appendChild(cell);
+        }
+
+        renderHolidayBalanceTable();
+        renderAnnualStatutoryTable();
+    }
+
+    function renderHolidayBalanceTable() {
+        const tbody = document.getElementById("holidayBalanceBody");
+        if (!tbody) return;
+        const balances = computeHolidayBalances();
+
+        tbody.innerHTML = HELPER_NAMES.map(h => {
+            const b = balances[h];
+            const cls = getBannerClass(h);
+            const bankedClass = b.bankedRemaining < 0 ? 'neg' : (b.bankedRemaining > 0 ? 'pos' : '');
+            const contractClass = b.contractRemaining < 0 ? 'neg' : '';
+            const bankedAdjTxt = b.bankedAdj > 0 ? `+${b.bankedAdj}` : `${b.bankedAdj}`;
+            const contractAdjTxt = b.contractAdj > 0 ? `+${b.contractAdj}` : `${b.contractAdj}`;
+
+            return `
+                <tr>
+                    <td>
+                        <span class="banner-box ${cls}">${h}</span>
+                    </td>
+                    <td>
+                        <div class="balance-big ${bankedClass}">${b.bankedRemaining} day${Math.abs(b.bankedRemaining) === 1 ? '' : 's'}</div>
+                        <div class="balance-sub">
+                            Saved: <strong>${b.saved}</strong> &middot; Used: <strong>${b.bankedUsed}</strong> &middot; Brought Fwd / Adj: <strong>${bankedAdjTxt}</strong>
+                        </div>
+                        <div class="admin-cell-controls no-print admin-only-flex">
+                            <span>Brought Fwd / Adj:</span>
+                            <button class="btn-step btn-step-minus" onclick="adjustHolidayBanked('${h}', -1)" title="Subtract 1 banked day">&minus;</button>
+                            <button class="btn-step btn-step-plus" onclick="adjustHolidayBanked('${h}', 1)" title="Add 1 banked day (e.g. brought over from 2025/2026)">&plus;</button>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="balance-big ${contractClass}">${b.contractRemaining} <span style="font-size:0.85rem; font-weight:500; color:#64748b;">/ ${b.contractEntitlement} days</span></div>
+                        <div class="balance-sub">
+                            Entitlement: <strong>${b.contractEntitlement}</strong> &middot; Used: <strong>${b.contractUsed}</strong> &middot; Adj: <strong>${contractAdjTxt}</strong>
+                        </div>
+                        <div class="admin-cell-controls no-print admin-only-flex">
+                            <label>2-Yr Quota:
+                                <input type="number" class="entitlement-input" min="0" max="60" value="${b.contractEntitlement}" onchange="setContractEntitlement('${h}', this.value)">
+                            </label>
+                            <span>Adj:</span>
+                            <button class="btn-step btn-step-minus" onclick="adjustContractManual('${h}', -1)" title="Subtract 1 contract leave day">&minus;</button>
+                            <button class="btn-step btn-step-plus" onclick="adjustContractManual('${h}', 1)" title="Add 1 contract leave day">&plus;</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function renderAnnualStatutoryTable() {
+        const list = getHKStatutoryListForYear(holYear);
+        const titleEl = document.getElementById("annualStatTitle");
+        const tbody = document.getElementById("annualStatBody");
+        if (!tbody) return;
+
+        if (titleEl) {
+            titleEl.innerText = `${holYear} Hong Kong Statutory Holidays (${list.length} Days)`;
+        }
+
+        const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        tbody.innerHTML = list.map(item => {
+            const parts = item.date.split('-');
+            const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            const dow = dayNames[dt.getDay()];
+            const rowMarks = (holidayMarks.statutoryMarks && holidayMarks.statutoryMarks[item.date]) || {};
+
+            const helperCols = HELPER_NAMES.map(h => {
+                const m = rowMarks[h];
+                if (!m || !m.status) return `<td><span class="status-pill pill-unmarked">&mdash;</span></td>`;
+                if (m.status === 'taken') return `<td><span class="status-pill pill-taken">Taken</span></td>`;
+                if (m.status === 'saved') return `<td><span class="status-pill pill-saved">Saved (+1)</span></td>`;
+                if (m.status === 'moved') return `<td><span class="status-pill pill-moved">&rarr; ${formatShortDate(m.toDate)}</span></td>`;
+                return `<td>&mdash;</td>`;
+            }).join('');
+
+            return `
+                <tr class="annual-row" onclick="jumpAndOpenHoliday('${item.date}')">
+                    <td style="text-align:left; white-space:nowrap;"><strong>${item.date}</strong> <span style="color:#64748b; font-size:0.8rem;">(${dow})</span></td>
+                    <td style="text-align:left;">${item.name}</td>
+                    ${helperCols}
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function jumpAndOpenHoliday(dStr) {
+        const parts = dStr.split('-');
+        holYear = parseInt(parts[0], 10);
+        holMonth = parseInt(parts[1], 10) - 1;
+        renderHolidaysTab();
+        openHolidayModal(dStr);
+    }
+
+    // Admin-only Balance Adjustments
+    function adjustHolidayBanked(helper, delta) {
+        if (!isAdmin) return;
+        holidayAdmin.bankedAdj[helper] = Number(holidayAdmin.bankedAdj[helper] || 0) + delta;
+        saveHolidayAdmin();
+        renderHolidaysTab();
+    }
+
+    function adjustContractManual(helper, delta) {
+        if (!isAdmin) return;
+        holidayAdmin.contractAdj[helper] = Number(holidayAdmin.contractAdj[helper] || 0) + delta;
+        saveHolidayAdmin();
+        renderHolidaysTab();
+    }
+
+    function setContractEntitlement(helper, val) {
+        if (!isAdmin) return;
+        let num = parseInt(val, 10);
+        if (isNaN(num) || num < 0) num = 0;
+        if (num > 60) num = 60;
+        holidayAdmin.contractEntitlement[helper] = num;
+        saveHolidayAdmin();
+        renderHolidaysTab();
+    }
+
+    function setWinterChoice(val) {
+        if (!isAdmin) return;
+        holidayAdmin.winterChoice = (val === 'solstice') ? 'solstice' : 'christmas';
+        saveHolidayAdmin();
+        renderHolidaysTab();
+    }
+
+    function applyHolidayRange() {
+        if (!isAdmin && !isHelper) {
+            alert("Please unlock Helper Mode or Admin Mode first.");
+            return;
+        }
+        const helper = document.getElementById('holRangeHelper').value;
+        const type = document.getElementById('holRangeType').value;
+        const from = document.getElementById('holRangeFrom').value;
+        const to = document.getElementById('holRangeTo').value;
+
+        if (!from || !to) return alert("Please select both From and To dates.");
+        if (from > to) return alert("'From Date' cannot be after 'To Date'.");
+        if (from < '2025-01-01') return alert("Dates must be from 2025-01-01 onward.");
+
+        const startParts = from.split('-').map(Number);
+        const endParts = to.split('-').map(Number);
+        let cur = new Date(startParts[0], startParts[1] - 1, startParts[2]);
+        const end = new Date(endParts[0], endParts[1] - 1, endParts[2]);
+
+        const diffDays = Math.round((end - cur) / 86400000) + 1;
+        if (diffDays > 90) return alert("Please apply ranges of 90 days or fewer at a time.");
+
+        let applied = 0;
+        let skippedStat = 0;
+
+        while (cur <= end) {
+            const dStr = formatDate(cur);
+            const isStat = Boolean(getStatutoryNameForDate(dStr));
+            if (type === 'clear') {
+                if (holidayMarks.dayOffMarks[dStr] && holidayMarks.dayOffMarks[dStr][helper]) {
+                    delete holidayMarks.dayOffMarks[dStr][helper];
+                    if (Object.keys(holidayMarks.dayOffMarks[dStr]).length === 0) {
+                        delete holidayMarks.dayOffMarks[dStr];
+                    }
+                    applied++;
+                }
+            } else {
+                if (isStat) {
+                    skippedStat++;
+                } else {
+                    if (!holidayMarks.dayOffMarks[dStr]) holidayMarks.dayOffMarks[dStr] = {};
+                    holidayMarks.dayOffMarks[dStr][helper] = type;
+                    applied++;
+                }
+            }
+            cur.setDate(cur.getDate() + 1);
+        }
+
+        saveHolidayMarks();
+        renderHolidaysTab();
+
+        if (type === 'clear') {
+            alert(`Cleared ${applied} day-off mark(s) for ${helper}.`);
+        } else {
+            let msg = `Marked ${applied} day(s) as ${type === 'contract' ? 'Contract Leave' : 'Saved Statutory Holiday'} for ${helper}.`;
+            if (skippedStat > 0) {
+                msg += ` (${skippedStat} HK Statutory Holiday date(s) inside this range were skipped so you can mark them directly on the calendar.)`;
+            }
+            alert(msg);
+        }
+    }
+
+    function openHolidayModal(dStr) {
+        modalDateStr = dStr;
+        const canEdit = isAdmin || isHelper;
+        const statName = getStatutoryNameForDate(dStr);
+        const parts = dStr.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        const fullDateLabel = dt.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        document.getElementById('modalDateTitle').innerText = fullDateLabel;
+        document.getElementById('modalDateSubtitle').innerText = dStr;
+
+        let bannerHtml = '';
+        if (statName) {
+            bannerHtml += `<div class="modal-info-banner stat-banner"><strong>HK Statutory Holiday:</strong> ${statName}</div>`;
+        }
+        if (!canEdit) {
+            bannerHtml += `
+                <div class="modal-info-banner" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span><strong>View Only:</strong> Unlock Helper Mode (PIN) or Admin Mode to mark days off.</span>
+                    <button class="btn-helper" style="padding:4px 10px; font-size:0.8rem;" onclick="unlockHelperFromModal()">Helper Unlock</button>
+                </div>
+            `;
+        }
+        document.getElementById('modalBannerArea').innerHTML = bannerHtml;
+
+        const movedIn = getMovedInIndex()[dStr] || [];
+        let movedHtml = '';
+        if (movedIn.length > 0) {
+            movedHtml = `
+                <div class="modal-info-banner" style="background:#eff6ff; border-color:#bfdbfe; color:#1e3a8a;">
+                    <strong>Statutory Holidays Moved to This Date:</strong>
+                    <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">
+                        ${movedIn.map(m => `
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <span><strong class="helper-${m.helper.toLowerCase()}">${m.helper}</strong> &mdash; ${m.holidayName} (from ${m.fromDate})</span>
+                                <button style="font-size:0.72rem; padding:2px 6px;" onclick="jumpAndOpenHoliday('${m.fromDate}')">Go to ${m.fromDate}</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        document.getElementById('modalMovedInArea').innerHTML = movedHtml;
+
+        const statMarksForDate = (holidayMarks.statutoryMarks && holidayMarks.statutoryMarks[dStr]) || {};
+        const dayOffForDate = (holidayMarks.dayOffMarks && holidayMarks.dayOffMarks[dStr]) || {};
+
+        let helpersHtml = '';
+        HELPER_NAMES.forEach(h => {
+            const cls = getBannerClass(h);
+            const disAttr = canEdit ? '' : 'disabled';
+
+            if (statName) {
+                const cur = statMarksForDate[h] || { status: '' };
+                const st = cur.status || '';
+                const toDate = cur.toDate || '';
+                helpersHtml += `
+                    <div class="modal-helper-row">
+                        <div class="modal-helper-top">
+                            <span class="banner-box ${cls}" style="font-size:0.85rem;">${h}</span>
+                            <span style="font-size:0.75rem; color:#64748b;">Statutory Holiday Status</span>
+                        </div>
+                        <div class="modal-options">
+                            <label class="${st === '' ? 'selected' : ''}">
+                                <input type="radio" name="stat_${h}" value="" ${st === '' ? 'checked' : ''} ${disAttr} onchange="onModalRadioChange('${h}')"> Unmarked
+                            </label>
+                            <label class="${st === 'taken' ? 'selected' : ''}">
+                                <input type="radio" name="stat_${h}" value="taken" ${st === 'taken' ? 'checked' : ''} ${disAttr} onchange="onModalRadioChange('${h}')"> Taken
+                            </label>
+                            <label class="${st === 'saved' ? 'selected' : ''}">
+                                <input type="radio" name="stat_${h}" value="saved" ${st === 'saved' ? 'checked' : ''} ${disAttr} onchange="onModalRadioChange('${h}')"> Save for Later (+1)
+                            </label>
+                            <label class="${st === 'moved' ? 'selected' : ''}">
+                                <input type="radio" name="stat_${h}" value="moved" ${st === 'moved' ? 'checked' : ''} ${disAttr} onchange="onModalRadioChange('${h}')"> Move to Date
+                            </label>
+                        </div>
+                        <div id="moveWrap_${h}" class="move-date-wrap ${st === 'moved' ? 'visible' : ''}">
+                            <label>Replacement Date:
+                                <input type="date" id="moveDate_${h}" min="2025-01-01" value="${toDate}" ${disAttr}>
+                            </label>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const cur = dayOffForDate[h] || '';
+                helpersHtml += `
+                    <div class="modal-helper-row">
+                        <div class="modal-helper-top">
+                            <span class="banner-box ${cls}" style="font-size:0.85rem;">${h}</span>
+                            <span style="font-size:0.75rem; color:#64748b;">Day-Off Deduction</span>
+                        </div>
+                        <div class="modal-options">
+                            <label class="${cur === '' ? 'selected' : ''}">
+                                <input type="radio" name="dayoff_${h}" value="" ${cur === '' ? 'checked' : ''} ${disAttr} onchange="onModalRadioChange('${h}')"> None
+                            </label>
+                            <label class="${cur === 'banked' ? 'selected' : ''}">
+                                <input type="radio" name="dayoff_${h}" value="banked" ${cur === 'banked' ? 'checked' : ''} ${disAttr} onchange="onModalRadioChange('${h}')"> Use Saved Holiday (&minus;1)
+                            </label>
+                            <label class="${cur === 'contract' ? 'selected' : ''}">
+                                <input type="radio" name="dayoff_${h}" value="contract" ${cur === 'contract' ? 'checked' : ''} ${disAttr} onchange="onModalRadioChange('${h}')"> Contract Leave (&minus;1)
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+
+        document.getElementById('modalHelpersArea').innerHTML = helpersHtml;
+        document.getElementById('modalSaveBtn').style.display = canEdit ? 'inline-block' : 'none';
+        document.getElementById('holidayModal').classList.add('open');
+    }
+
+    function unlockHelperFromModal() {
+        toggleHelperMode();
+        if (modalDateStr) openHolidayModal(modalDateStr);
+    }
+
+    function onModalRadioChange(helper) {
+        const statRadios = document.querySelectorAll(`input[name="stat_${helper}"]`);
+        if (statRadios.length > 0) {
+            let chosen = '';
+            statRadios.forEach(r => {
+                r.parentElement.classList.toggle('selected', r.checked);
+                if (r.checked) chosen = r.value;
+            });
+            const wrap = document.getElementById(`moveWrap_${helper}`);
+            if (wrap) wrap.classList.toggle('visible', chosen === 'moved');
+            return;
+        }
+        const dayOffRadios = document.querySelectorAll(`input[name="dayoff_${helper}"]`);
+        dayOffRadios.forEach(r => {
+            r.parentElement.classList.toggle('selected', r.checked);
+        });
+    }
+
+    function saveHolidayModal() {
+        if (!isAdmin && !isHelper) return;
+        if (!modalDateStr) return;
+
+        const statName = getStatutoryNameForDate(modalDateStr);
+        if (statName) {
+            const nextRow = {};
+            for (const h of HELPER_NAMES) {
+                const checked = document.querySelector(`input[name="stat_${h}"]:checked`);
+                const val = checked ? checked.value : '';
+                if (val === 'moved') {
+                    const toDate = document.getElementById(`moveDate_${h}`)?.value || '';
+                    if (!toDate) {
+                        alert(`Please select a replacement date for ${h}.`);
+                        return;
+                    }
+                    if (toDate === modalDateStr) {
+                        alert(`Replacement date for ${h} must be different from ${modalDateStr}. Choose 'Taken' instead if taken on this date.`);
+                        return;
+                    }
+                    nextRow[h] = { status: 'moved', toDate };
+                } else if (val === 'taken' || val === 'saved') {
+                    nextRow[h] = { status: val };
+                }
+            }
+            if (Object.keys(nextRow).length > 0) {
+                holidayMarks.statutoryMarks[modalDateStr] = nextRow;
+            } else {
+                delete holidayMarks.statutoryMarks[modalDateStr];
+            }
+        } else {
+            const nextRow = {};
+            for (const h of HELPER_NAMES) {
+                const checked = document.querySelector(`input[name="dayoff_${h}"]:checked`);
+                const val = checked ? checked.value : '';
+                if (val === 'banked' || val === 'contract') {
+                    nextRow[h] = val;
+                }
+            }
+            if (Object.keys(nextRow).length > 0) {
+                holidayMarks.dayOffMarks[modalDateStr] = nextRow;
+            } else {
+                delete holidayMarks.dayOffMarks[modalDateStr];
+            }
+        }
+
+        saveHolidayMarks();
+        closeHolidayModal();
+        renderHolidaysTab();
+    }
+
+    function closeHolidayModal() {
+        modalDateStr = null;
+        document.getElementById('holidayModal').classList.remove('open');
+    }
+</script>
+</body>
+</html>
